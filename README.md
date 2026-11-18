@@ -223,6 +223,7 @@ Tasks are defined in `mise.toml` and run with [mise](https://mise.jdx.dev/). `mi
 
 | Command | Description |
 |---|---|
+| `mise run setup` | Once after cloning: install the pinned tools, download the Go modules, enable the pre-commit hook |
 | `mise run check` | All fast checks: golangci-lint, then vet, format and tests of `remake/` and the save server |
 | `mise run hooks` | Enable the pre-commit hook (builds and vets the staged remake) |
 | `mise run vnc:build` | Build the container image |

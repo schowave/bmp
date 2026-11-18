@@ -278,6 +278,12 @@ depends = ["lint", "remake:test", "remake:test-tm", "remake:test-amd64", "wasm:t
 description = "Use the hooks of .githooks (pre-commit builds and vets the staged remake)"
 run = "git config core.hooksPath .githooks"
 
+[tasks.setup]
+description = "Fresh clone to ready for check: install the pinned tools, download the Go modules of both modules, use the git hooks"
+# GOWORK=off: in workspace mode go mod download would write an untracked go.work.sum.
+run = ["mise install", "cd remake && GOWORK=off go mod download", "cd images/wasm && GOWORK=off go mod download"]
+depends_post = ["hooks"]
+
 # --- Release -----------------------------------------------------------------
 
 # Releases only go through the GitHub workflow: it bumps VERSION, tags the commit
