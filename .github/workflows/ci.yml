@@ -45,7 +45,7 @@ jobs:
         version: 1
 
     # Installs the tools pinned in mise.toml (golangci-lint); Go comes from go.mod above.
-    - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+    - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
     # The same command as locally: lint, then vet, format and tests of remake/ and
     # images/wasm/. The remake tests compare the files built into the remake and the

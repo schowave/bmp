@@ -3,11 +3,11 @@
 # VNC variant (tasks vnc:*), images/wasm/Dockerfile for the WASM variant (tasks wasm:*).
 
 [tools]
-golangci-lint = "2.14.0"
+golangci-lint = "2.15.0"
 # For tools/re and remake/tools/transfermarkt; their packages are pinned in
 # pyproject.toml and uv.lock.
-python = "3.15.1"
-uv = "0.13.1"
+python = "3.15.2"
+uv = "0.13.9"
 
 [env]
 IMAGE_NAME = "bmp"
