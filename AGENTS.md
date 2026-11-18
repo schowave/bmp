@@ -9,7 +9,8 @@ or `mise run wasm:run-docker`; `mise tasks` lists every task.
 
 ## Verify your work
 
-Run `mise run check` after every change. It runs golangci-lint
+In a fresh clone, run `mise run setup` once (pinned tools, Go modules,
+git hooks). Run `mise run check` after every change. It runs golangci-lint
 (`.golangci.yml`) over both Go modules and a check for file names that
 differ only in case, then `go mod tidy -diff`, vet, the gofmt check and the
 tests of `remake/` (`remake:test`, on Apple Silicon also as amd64 in
