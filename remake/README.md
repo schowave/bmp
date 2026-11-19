@@ -66,7 +66,8 @@ Two variables of the environment make the Mac app of a release:
   app; on another Mac Gatekeeper then blocks it until you click *Open Anyway*
   in *System Settings* → *Privacy & Security* or run `xattr -dr
   com.apple.quarantine` on it.
-- `SPARKLE_PUBLIC_KEY`: the EdDSA public key of the updates. With it the app
+- `SPARKLE_PUBLIC_KEY`: the EdDSA public key of the updates. With it and a
+  `SIGN_IDENTITY` (an ad-hoc app could not install the updates) the app
   carries Sparkle.framework (fetched into `bin/sparkle-*` and checked against
   its hash) and updates itself from `releases/latest/download/appcast.xml`.
   The game loads Sparkle at run time with purego (`cmd/bmp/update_darwin.go`),

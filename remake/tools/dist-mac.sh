@@ -13,10 +13,12 @@
 #                       app locally). With an identity everything is signed
 #                       with the hardened runtime and a timestamp, as
 #                       notarization requires; notarizing is release.yml's job.
-#   SPARKLE_PUBLIC_KEY  the EdDSA public key of the updates. With it the app
-#                       carries Sparkle.framework and updates itself from the
-#                       appcast of the latest release; without it, it does not
-#                       update itself (Sparkle refuses to start without a key).
+#   SPARKLE_PUBLIC_KEY  the EdDSA public key of the updates. With it and a real
+#                       SIGN_IDENTITY the app carries Sparkle.framework and
+#                       updates itself from the appcast of the latest release.
+#                       Without a key Sparkle refuses to start; with an ad-hoc
+#                       signature it finds updates but cannot install them, as
+#                       it wants the same signer for the update.
 set -eu
 out="$1"
 version="$2"
@@ -59,7 +61,9 @@ cat > "$app/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-if [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
+if [ -n "${SPARKLE_PUBLIC_KEY:-}" ] && [ "$identity" = - ]; then
+  echo "dist-mac: SPARKLE_PUBLIC_KEY ignored without SIGN_IDENTITY: an ad-hoc app cannot install updates" >&2
+elif [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
   # Sparkle's release, kept in bin/ and checked against its hash.
   cache="bin/sparkle-$sparkle_version"
   if [ ! -d "$cache/Sparkle.framework" ]; then

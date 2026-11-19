@@ -1,11 +1,13 @@
 name: Release
 
 # Order matters: the version is only checked at first, the images are built and
-# pushed under the version tag alone, and only once both images are there does the
-# publish job merge the VERSION commit into main (through a pull request, see
-# there), push the git tag and move latest and wasm. A failed or
-# cancelled run therefore leaves no git tag behind and does not touch what Watchtower
-# pulls; at most it leaves a version tag on Docker Hub that the next run overwrites.
+# pushed under the version tag alone, and only once both images and the programs
+# are there does the publish job push the git tag, move latest and wasm and create
+# the GitHub release; last it merges the VERSION commit into main (through a pull
+# request, see there). A run that fails or is cancelled before the tag leaves no
+# git tag behind and does not touch what Watchtower pulls; at most it leaves a
+# version tag on Docker Hub that the next run overwrites. One that fails at the
+# merge leaves a complete release, and the next run counts from its tag.
 # The Windows and Mac programs of the remake are built before that as well and attached
 # to the GitHub release by the publish job, with the appcast the Mac app updates from.
 
@@ -39,10 +41,13 @@ jobs:
         INPUT_VERSION: ${{ github.event.inputs.version }}
       run: |
         CURRENT=$(cat VERSION | tr -d '[:space:]')
+        LATEST=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | sort -V | tail -1)
+        # A release whose VERSION pull request did not merge leaves the tag ahead of VERSION.
+        BASE=$(printf '%s\n%s\n' "$CURRENT" "${LATEST:-0.0.0}" | sort -V | tail -1)
         if [ -n "$INPUT_VERSION" ]; then
           VERSION="$INPUT_VERSION"
         else
-          VERSION=$(python3 -c "import sys; v=sys.argv[1].split('.'); v[-1]=str(int(v[-1])+1); print('.'.join(v))" "$CURRENT")
+          VERSION=$(python3 -c "import sys; v=sys.argv[1].split('.'); v[-1]=str(int(v[-1])+1); print('.'.join(v))" "$BASE")
         fi
         if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
           echo "::error::$VERSION is not of the form X.Y.Z"; exit 1
@@ -50,7 +55,6 @@ jobs:
         if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
           echo "::error::Tag v$VERSION exists already"; exit 1
         fi
-        LATEST=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | sort -V | tail -1)
         if [ -n "$LATEST" ] && [ "$(printf '%s\n%s\n' "$LATEST" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
           echo "::error::$VERSION is not above the latest release $LATEST"; exit 1
         fi
@@ -134,12 +138,8 @@ jobs:
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      DEVELOPER_ID_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
-      DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
-      NOTARY_API_KEY: ${{ secrets.NOTARY_API_KEY }}
-      NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
-      NOTARY_API_ISSUER: ${{ secrets.NOTARY_API_ISSUER }}
-      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+    # The secrets go only to the steps that use them, not to the build, which runs
+    # third-party code (mise, setup-go, go-winres).
     steps:
     - uses: actions/checkout@v7
 
@@ -158,6 +158,12 @@ jobs:
     - name: Decide whether to sign
       id: gate
       env:
+        DEVELOPER_ID_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+        DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        NOTARY_API_KEY: ${{ secrets.NOTARY_API_KEY }}
+        NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+        NOTARY_API_ISSUER: ${{ secrets.NOTARY_API_ISSUER }}
+        SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       run: |
         for name in DEVELOPER_ID_CERT_P12 DEVELOPER_ID_CERT_PASSWORD NOTARY_API_KEY NOTARY_API_KEY_ID \
@@ -172,6 +178,9 @@ jobs:
     - name: Import the Developer ID certificate
       id: keychain
       if: steps.gate.outputs.sign == 'true'
+      env:
+        DEVELOPER_ID_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+        DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
       run: |
         keychain="$RUNNER_TEMP/signing.keychain-db"
         password="$(uuidgen)"
@@ -198,6 +207,10 @@ jobs:
 
     - name: Notarize and staple
       if: steps.gate.outputs.sign == 'true'
+      env:
+        NOTARY_API_KEY: ${{ secrets.NOTARY_API_KEY }}
+        NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+        NOTARY_API_ISSUER: ${{ secrets.NOTARY_API_ISSUER }}
       run: |
         dmg=remake/bin/dist/bmp-macos.dmg
         key="$RUNNER_TEMP/notary.p8"
@@ -223,6 +236,8 @@ jobs:
 
     - name: Sign the update and write the appcast
       if: steps.gate.outputs.sign == 'true'
+      env:
+        SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       run: |
         sign_update="$(echo remake/bin/sparkle-*/bin/sign_update)"
         signature="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$sign_update" --ed-key-file - release/bmp-macos.dmg)"
@@ -247,11 +262,13 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-    # The ruleset "main: CI required" lets nothing onto main without the checks
-    # vnc, wasm and remake, and a repository of a personal account cannot exempt
-    # an app from it. So the VERSION commit goes through a pull request, opened
-    # with the token of the GitHub App bmp-release: unlike GITHUB_TOKEN, its
-    # pushes start CI. The pull request merges by itself once CI is green.
+    # The tag goes on exactly the commit that was checked and built, plus the
+    # VERSION change, so tag, images and programs match even when main moved on
+    # during the run. The ruleset "main: CI required" lets nothing onto main
+    # without the checks vnc, wasm and remake, and a repository of a personal
+    # account cannot exempt an app from it; so VERSION reaches main at the end,
+    # through a pull request opened with the token of the GitHub App bmp-release
+    # (unlike GITHUB_TOKEN, its pushes start CI), which merges once CI is green.
     - uses: actions/create-github-app-token@v3
       id: app
       with:
@@ -263,44 +280,26 @@ jobs:
         ref: ${{ github.sha }} # the commit the checks and builds ran on
         token: ${{ steps.app.outputs.token }}
 
-    - name: Merge the VERSION commit into main
-      id: merge
-      env:
-        GH_TOKEN: ${{ steps.app.outputs.token }}
+    # Branch and tag in one atomic push. When VERSION says the version already,
+    # the tag goes on the commit itself and no pull request is needed.
+    - name: Commit VERSION and push the tag
+      id: tag
       run: |
-        branch="release/v$VERSION"
-        echo "$VERSION" > VERSION
         git config user.name "bmp-release[bot]"
         git config user.email "bmp-release[bot]@users.noreply.github.com"
+        echo "$VERSION" > VERSION
+        if git diff --quiet; then
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          exit 0
+        fi
+        branch="release/v$VERSION"
         git switch -c "$branch"
         git commit -am "Release v$VERSION"
+        git tag "v$VERSION"
         # --force: a branch left over from an earlier run of the same version is replaced.
-        git push --force origin "$branch"
-        if ! gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
-          gh pr create --base main --head "$branch" --title "Release v$VERSION" \
-            --body "Sets VERSION to $VERSION for the release run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
-        fi
-        # --match-head-commit: only this commit may be merged.
-        gh pr merge "$branch" --auto --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
-        # CI on the pull request takes a few minutes; give up after 45.
-        for _ in $(seq 90); do
-          read -r state sha < <(gh pr view "$branch" --json state,mergeCommit --jq '"\(.state) \(.mergeCommit.oid // "")"')
-          case "$state" in
-            MERGED) echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "Merged as $sha"; exit 0 ;;
-            CLOSED) echo "::error::The release pull request was closed without merging"; exit 1 ;;
-          esac
-          sleep 30
-        done
-        echo "::error::The release pull request did not merge within 45 minutes; see its checks"
-        exit 1
-
-    - name: Push the tag
-      env:
-        SHA: ${{ steps.merge.outputs.sha }}
-      run: |
-        git fetch origin "$SHA"
-        git tag "v$VERSION" "$SHA"
-        git push origin "v$VERSION"
+        git push --atomic --force origin "$branch" "v$VERSION"
+        echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
@@ -329,3 +328,31 @@ jobs:
         tag_name: v${{ env.VERSION }}
         generate_release_notes: true
         files: release/*
+
+    # Last, so a failure here leaves a complete release; the next run counts
+    # from the tag. --merge keeps the tagged commit in the history of main.
+    - name: Merge VERSION into main
+      if: steps.tag.outputs.branch != ''
+      env:
+        GH_TOKEN: ${{ steps.app.outputs.token }}
+        BRANCH: ${{ steps.tag.outputs.branch }}
+      run: |
+        pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+        if [ -z "$pr" ]; then
+          url=$(gh pr create --base main --head "$BRANCH" --title "Release v$VERSION" \
+            --body "Sets VERSION to $VERSION after the release run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}.")
+          pr="${url##*/}"
+        fi
+        # --match-head-commit: only the tagged commit may be merged.
+        gh pr merge "$pr" --auto --merge --delete-branch --match-head-commit "$(git rev-parse HEAD)"
+        # CI on the pull request takes a few minutes; give up after 45.
+        for _ in $(seq 90); do
+          state=$(gh pr view "$pr" --json state --jq .state)
+          case "$state" in
+            MERGED) echo "Pull request #$pr merged"; exit 0 ;;
+            CLOSED) echo "::error::Pull request #$pr was closed without merging; VERSION on main stays behind the tag"; exit 1 ;;
+          esac
+          sleep 30
+        done
+        echo "::error::Pull request #$pr did not merge within 45 minutes; see its checks"
+        exit 1

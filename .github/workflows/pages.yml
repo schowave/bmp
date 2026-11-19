@@ -2,9 +2,10 @@ name: Pages
 
 # Publishes the website (site/, assembled by `mise run site:build`) to GitHub
 # Pages at https://schowave.github.io/bmp/. Needs Pages set to "GitHub Actions"
-# under Settings → Pages. The page shows the version of VERSION, which the
-# release workflow commits with GITHUB_TOKEN; such a push starts no workflow,
-# so a finished release starts this one through workflow_run.
+# under Settings → Pages. The page shows the version of VERSION, which a
+# release merges into main last (a push that starts this workflow as well).
+# workflow_run catches a release that merged no VERSION commit, because VERSION
+# said the version already, and one whose merge failed.
 
 on:
   push:
