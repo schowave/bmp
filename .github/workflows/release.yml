@@ -2,7 +2,8 @@ name: Release
 
 # Order matters: the version is only checked at first, the images are built and
 # pushed under the version tag alone, and only once both images are there does the
-# publish job commit VERSION, push the git tag and move latest and wasm. A failed or
+# publish job merge the VERSION commit into main (through a pull request, see
+# there), push the git tag and move latest and wasm. A failed or
 # cancelled run therefore leaves no git tag behind and does not touch what Watchtower
 # pulls; at most it leaves a version tag on Docker Hub that the next run overwrites.
 # The Windows and Mac programs of the remake are built before that as well and attached
@@ -246,19 +247,60 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-    - uses: actions/checkout@v7
+    # The ruleset "main: CI required" lets nothing onto main without the checks
+    # vnc, wasm and remake, and a repository of a personal account cannot exempt
+    # an app from it. So the VERSION commit goes through a pull request, opened
+    # with the token of the GitHub App bmp-release: unlike GITHUB_TOKEN, its
+    # pushes start CI. The pull request merges by itself once CI is green.
+    - uses: actions/create-github-app-token@v3
+      id: app
+      with:
+        app-id: ${{ vars.RELEASE_APP_ID }}
+        private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
-    # Atomic, so the commit and the tag land together or not at all. If main moved
-    # on since the run started, the push is refused instead of overwriting it.
-    - name: Commit VERSION and push tag
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.sha }} # the commit the checks and builds ran on
+        token: ${{ steps.app.outputs.token }}
+
+    - name: Merge the VERSION commit into main
+      id: merge
+      env:
+        GH_TOKEN: ${{ steps.app.outputs.token }}
       run: |
+        branch="release/v$VERSION"
         echo "$VERSION" > VERSION
-        git config user.name "github-actions"
-        git config user.email "github-actions@github.com"
-        git add VERSION
-        git commit -m "Release v${VERSION}" || echo "No version change needed"
-        git tag "v${VERSION}"
-        git push --atomic origin HEAD:main "v${VERSION}"
+        git config user.name "bmp-release[bot]"
+        git config user.email "bmp-release[bot]@users.noreply.github.com"
+        git switch -c "$branch"
+        git commit -am "Release v$VERSION"
+        # --force: a branch left over from an earlier run of the same version is replaced.
+        git push --force origin "$branch"
+        if ! gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+          gh pr create --base main --head "$branch" --title "Release v$VERSION" \
+            --body "Sets VERSION to $VERSION for the release run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+        fi
+        # --match-head-commit: only this commit may be merged.
+        gh pr merge "$branch" --auto --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
+        # CI on the pull request takes a few minutes; give up after 45.
+        for _ in $(seq 90); do
+          read -r state sha < <(gh pr view "$branch" --json state,mergeCommit --jq '"\(.state) \(.mergeCommit.oid // "")"')
+          case "$state" in
+            MERGED) echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "Merged as $sha"; exit 0 ;;
+            CLOSED) echo "::error::The release pull request was closed without merging"; exit 1 ;;
+          esac
+          sleep 30
+        done
+        echo "::error::The release pull request did not merge within 45 minutes; see its checks"
+        exit 1
+
+    - name: Push the tag
+      env:
+        SHA: ${{ steps.merge.outputs.sha }}
+      run: |
+        git fetch origin "$SHA"
+        git tag "v$VERSION" "$SHA"
+        git push origin "v$VERSION"
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4

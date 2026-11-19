@@ -144,12 +144,12 @@ Releases are made by GitHub Actions only:
 1. Run **Actions** → **Release** → **Run workflow**, or `mise run release [version]` (needs the `gh` CLI).
 2. Enter a version (e.g. `5.2.0`) or leave it empty for the next patch version. It must be above the latest tag.
 3. The workflow runs CI, builds both images and pushes them under the version tag alone, and builds the Windows and Mac programs (`mise run remake:dist`). The DMG is signed with a Developer ID, notarized and stapled, and signed for Sparkle.
-4. Only once all of that worked does it commit `VERSION`, push the git tag, move the image tags `latest` and `wasm`, and attach `bmp-windows-amd64.zip`, `bmp-macos.dmg` and `appcast.xml` (the Mac app's update feed) to the GitHub release.
+4. Only once all of that worked does it merge the `VERSION` commit into `main` through a pull request (opened by the GitHub App `bmp-release`, so CI runs on it as the ruleset of `main` requires), push the git tag, move the image tags `latest` and `wasm`, and attach `bmp-windows-amd64.zip`, `bmp-macos.dmg` and `appcast.xml` (the Mac app's update feed) to the GitHub release.
 
 A run that fails or is cancelled before step 4 leaves no tag behind. Only one release runs at a time.
 
 > [!NOTE]
-> Needs the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. The Mac app is
+> Needs the secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and `RELEASE_APP_PRIVATE_KEY` with the variable `RELEASE_APP_ID` (the GitHub App `bmp-release`, installed on this repository with write access to contents and pull requests). The Mac app is
 > signed, notarized and updates itself only with the secrets
 > `DEVELOPER_ID_CERT_P12` (base64), `DEVELOPER_ID_CERT_PASSWORD`,
 > `NOTARY_API_KEY`, `NOTARY_API_KEY_ID`, `NOTARY_API_ISSUER`,
