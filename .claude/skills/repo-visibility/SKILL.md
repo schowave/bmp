@@ -34,12 +34,17 @@ Tell the user what this costs, as it is not obvious:
   website's download links break and installed apps get no updates (Windows
   fails silently, `remake/cmd/bmp/update_windows.go`).
 - GitHub Pages is deleted on the free plan; the website returns 404.
-- Copies already out stay out: downloaded apps, pulled images, the Go module
-  proxy (`proxy.golang.org/github.com/schowave/bmp/remake`). Removal from the
-  proxy is requested with an issue in `golang/go`; that issue is public, so
-  only the user files it.
-- Do not request `proxy.golang.org` URLs of the module while it is private or
-  being hidden: a request can make the proxy fetch and keep a new version.
+- Copies already out stay out: downloaded apps and pulled images.
+- The Go module proxy (`proxy.golang.org/github.com/schowave/bmp/remake`)
+  does not accept removal requests (its FAQ). It caches a module whose
+  LICENSE does not allow redistribution only temporarily, and `LICENSE` says
+  "All rights reserved", so its copy expires once the repository is private.
+  Do not suggest filing an issue in `golang/go`: it would be refused and is
+  public.
+- Do not request `proxy.golang.org` URLs of the module while it is public:
+  a request makes the proxy fetch and cache the current version.
+- On the free plan, GitHub does not enforce the ruleset of `main` in a
+  private repository, so `main` takes pushes without CI while it is private.
 
 ## Public
 
