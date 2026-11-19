@@ -290,3 +290,15 @@ run = "python3 -m http.server 8000 --directory site/dist"
 description = "Start the release workflow (optional version, default: next patch)"
 usage = 'arg "[version]" help="Release version, e.g. 5.2.0"'
 run = 'gh workflow run release.yml ${usage_version:+-f version=$usage_version}'
+
+[tasks."release:download"]
+description = "Download the signed Mac app of a release (default: the latest) into ~/Downloads and open it; works with the repository private"
+usage = 'arg "[version]" help="Release version, e.g. 5.1.17"'
+run = '''
+tag="${usage_version:+v$usage_version}"
+dir="$HOME/Downloads/bmp-${tag:-latest}"
+mkdir -p "$dir"
+gh release download $tag --repo schowave/bmp --pattern bmp-macos.dmg --dir "$dir" --clobber
+echo "$dir/bmp-macos.dmg"
+open "$dir/bmp-macos.dmg"
+'''

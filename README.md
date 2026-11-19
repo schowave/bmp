@@ -119,6 +119,7 @@ Tasks are defined in `mise.toml`; `mise tasks` lists them all.
 | `mise run remake:test-long` | The tests that play whole seasons |
 | `mise run remake:shot DEMO OUT` | Screenshot of a screen of the remake |
 | `mise run release [version]` | Start the release workflow, see [Releases](#releases) |
+| `mise run release:download [version]` | Download the signed DMG of a release (default: the latest) with `gh` into `~/Downloads` and open it, also while the repository is private |
 
 | Path | Contents |
 |---|---|
