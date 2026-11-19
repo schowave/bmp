@@ -1,12 +1,12 @@
 /* The page is the pitch of the game's icon; the panels are its marble and
    message fields: slate with a light and a dark bevel, gold text. */
 :root {
-  --turf: #6f8638;
-  --turf-dark: #657c32;
-  --turf-stripe: #76903c;
+  --turf: #4a5f23;
+  --turf-dark: #465a21;
+  --turf-stripe: #4f6526;
   --cream: #ece2cf;
   --ink: #23243a;
-  --slate: #5d6190;
+  --slate: #454876;
   --slate-hi: #a6a9d2;
   --slate-lo: #2f3156;
   --marble: #8b8ea9;
@@ -29,7 +29,7 @@ body {
     repeating-linear-gradient(90deg, var(--turf) 0 120px, var(--turf-stripe) 120px 240px);
 }
 
-a { color: var(--gold); text-underline-offset: 3px; }
+a { color: #f3e6b0; text-underline-offset: 3px; }
 a:hover { color: #fff3c4; }
 a:focus-visible, .button:focus-visible {
   outline: 3px solid var(--gold);
@@ -96,7 +96,7 @@ h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
   border-color: var(--slate-hi) var(--slate-lo) var(--slate-lo) var(--slate-hi);
   box-shadow: 0 0 0 2px var(--ink);
 }
-.button:hover { background: #676ba0; color: var(--gold); }
+.button:hover { background: #50548a; color: var(--gold); }
 .button:active {
   border-color: var(--slate-lo) var(--slate-hi) var(--slate-hi) var(--slate-lo);
   padding: 15px 21px 11px 23px;
@@ -180,7 +180,7 @@ footer {
   padding: 24px 0 48px;
   border-top: 2px solid rgb(35 36 58 / 0.5);
   font-size: 0.85rem;
-  color: #e3dccb;
+  color: var(--cream);
 }
 footer p { max-width: 80ch; margin: 0; }
 
