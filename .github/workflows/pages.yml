@@ -1,0 +1,64 @@
+name: Pages
+
+# Publishes the website (site/, assembled by `mise run site:build`) to GitHub
+# Pages at https://schowave.github.io/bmp/. Needs Pages set to "GitHub Actions"
+# under Settings → Pages. The page shows the version of VERSION, which the
+# release workflow commits with GITHUB_TOKEN; such a push starts no workflow,
+# so a finished release starts this one through workflow_run.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/screens.gif
+      - remake/cmd/bmp/icon.png
+      - VERSION
+      - .github/workflows/pages.yml
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+    # main, not the commit the release started from: the release commits VERSION.
+    - uses: actions/checkout@v7
+      with:
+        ref: main
+
+    - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      with:
+        install: false
+
+    - name: Assemble site
+      run: mise run site:build
+
+    - uses: actions/configure-pages@v6
+
+    - uses: actions/upload-pages-artifact@v5
+      with:
+        path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - id: deployment
+      uses: actions/deploy-pages@v5

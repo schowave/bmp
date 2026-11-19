@@ -64,7 +64,7 @@ Save files appear as plain files in the mounted directory, visible in File Stati
 
 Watchtower only replaces the image. When `images/wasm/docker-compose.yml` changes in this repository, copy it again and **Build** the project, since a restart alone does not pick up the change.
 
-The server runs unprivileged as uid 1000 and has to write to `/data`. The compose file runs the container in group `100` (`users`, which the shared folder's ACL lets write). The single-container dialog cannot add a group, so do not create the container there, or give the folder to uid 1000 instead. Without either, loading works but every save fails with `permission denied` in the container log. The same applies to the VNC image, see [Savegames](../../README.md#the-mount-has-to-be-writable).
+The server runs unprivileged as uid 1000 and has to write to `/data`. The compose file runs the container in group `100` (`users`, which the shared folder's ACL lets write). The single-container dialog cannot add a group, so do not create the container there, or give the folder to uid 1000 instead. Without either, loading works but every save fails with `permission denied` in the container log. The same applies to the VNC image, see [Savegames](../README.md#the-mount-has-to-be-writable).
 
 ### docker run
 

@@ -257,6 +257,35 @@ depends_post = ["hooks"]
 # Releases only go through the GitHub workflow: it bumps VERSION, tags the commit
 # and pushes both images. Building and pushing locally would leave VERSION changed
 # without a commit or tag.
+[tasks."site:build"]
+description = "Assemble the website in site/dist from site/, the icon, the animation and VERSION (deployed by pages.yml)"
+# The images stay where the README and the remake use them; the page gets
+# copies. A hash of the stylesheet in its URL makes a changed one load at once
+# (GitHub Pages lets browsers cache files for 10 minutes).
+run = '''
+set -e
+out=site/dist
+rm -rf "$out"
+mkdir -p "$out"
+css="$(shasum -a 256 site/style.css | cut -c1-10)"
+sed -e "s|@VERSION@|$(tr -d '[:space:]' < VERSION)|" -e "s|href=\"style.css\"|href=\"style.css?v=$css\"|" \
+  site/index.html > "$out/index.html"
+cp site/style.css site/screens-still.png "$out/"
+cp remake/cmd/bmp/icon.png "$out/icon.png"
+cp docs/screens.gif "$out/screens.gif"
+# Every local file the page refers to must exist.
+grep -oE '(src|srcset|href)="[^":#]+"' "$out/index.html" | sed -E 's/^[a-z]+="//; s/"$//; s/[?].*//' | sort -u |
+  while read -r ref; do
+    test -f "$out/$ref" || { echo "site: index.html refers to missing $ref" >&2; exit 1; }
+  done
+echo "$out/index.html"
+'''
+
+[tasks."site:serve"]
+description = "Build the website and serve it on http://localhost:8000"
+depends = ["site:build"]
+run = "python3 -m http.server 8000 --directory site/dist"
+
 [tasks.release]
 description = "Start the release workflow (optional version, default: next patch)"
 usage = 'arg "[version]" help="Release version, e.g. 5.2.0"'

@@ -96,7 +96,7 @@ Use `gh` for pull requests and CI results, for example `gh pr create`,
 - Glossary: `docs/glossary.md`.
 - Review rules beyond the checks: `CODING_STANDARDS.md`.
 - Architecture decisions: `docs/adr/`.
-- Images: `README.md`, `images/wasm/README.md`, `images/vnc/bench/README.md`.
+- Images: `images/README.md`, `images/wasm/README.md`, `images/vnc/bench/README.md`.
 
 The agent setup (this file, the `CLAUDE.md` files, `.claude/`) is owned by
 David Schowalter (@schowave), who reviews every change to it.

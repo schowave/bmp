@@ -1,0 +1,194 @@
+/* The page is the pitch of the game's icon; the panels are its marble and
+   message fields: slate with a light and a dark bevel, gold text. */
+:root {
+  --turf: #6f8638;
+  --turf-dark: #657c32;
+  --turf-stripe: #76903c;
+  --cream: #ece2cf;
+  --ink: #23243a;
+  --slate: #5d6190;
+  --slate-hi: #a6a9d2;
+  --slate-lo: #2f3156;
+  --marble: #8b8ea9;
+  --gold: #e7d595;
+  --crimson: #a3153a;
+  --font: Verdana, Geneva, Tahoma, "DejaVu Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--turf); }
+
+body {
+  margin: 0;
+  color: var(--cream);
+  font: 16px/1.6 var(--font);
+  /* Mowed stripes and a two-pixel dither, like the turf of the title. */
+  background:
+    repeating-conic-gradient(var(--turf-dark) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+    repeating-linear-gradient(90deg, var(--turf) 0 120px, var(--turf-stripe) 120px 240px);
+}
+
+a { color: var(--gold); text-underline-offset: 3px; }
+a:hover { color: #fff3c4; }
+a:focus-visible, .button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: "Lucida Console", Monaco, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* Headings in the logo's manner: light letters with a hard dark shadow. */
+h1, h2 {
+  margin: 0;
+  font-weight: bold;
+  line-height: 1.15;
+  color: var(--cream);
+  text-shadow: 3px 3px 0 var(--ink);
+}
+h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2rem); margin-bottom: 1.25rem; }
+h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+
+.hero, main, footer {
+  width: min(1040px, 100% - 32px);
+  margin-inline: auto;
+}
+
+/* Hero: the icon beside the name, the two downloads right below. */
+.hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 64px 0 48px;
+}
+.logo {
+  width: 176px;
+  height: 176px;
+  image-rendering: pixelated;
+  filter: drop-shadow(4px 6px 0 rgb(35 36 58 / 0.55));
+}
+.lead {
+  max-width: 60ch;
+  margin: 1rem 0 1.75rem;
+  font-size: 1.1rem;
+  text-shadow: 1px 1px 0 rgb(35 36 58 / 0.6);
+}
+
+.downloads { display: flex; flex-wrap: wrap; gap: 16px; }
+
+/* The game's buttons: slate, light edge top left, dark edge bottom right;
+   pressed, the edges swap. */
+.button {
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+  padding: 14px 22px 12px;
+  background: var(--slate);
+  color: var(--gold);
+  text-decoration: none;
+  border: 3px solid;
+  border-color: var(--slate-hi) var(--slate-lo) var(--slate-lo) var(--slate-hi);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.button:hover { background: #676ba0; color: var(--gold); }
+.button:active {
+  border-color: var(--slate-lo) var(--slate-hi) var(--slate-hi) var(--slate-lo);
+  padding: 15px 21px 11px 23px;
+}
+.button-title { font-size: 1.15rem; font-weight: bold; }
+.button-meta { font-size: 0.85rem; color: #d6d2e8; }
+
+.version { margin: 1rem 0 0; font-size: 0.9rem; }
+
+main > * + * { margin-top: 80px; }
+
+/* The animation in a marble frame, scaled in whole pixels where it fits. */
+.screen { margin-inline: 0; margin-bottom: 0; text-align: center; }
+.screen-frame {
+  display: inline-block;
+  max-width: 100%;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 30% 20%, #a3a6c0 0 2px, transparent 3px) 0 0 / 11px 13px,
+    radial-gradient(circle at 70% 60%, #74779a 0 2px, transparent 3px) 0 0 / 7px 9px,
+    var(--marble);
+  border: 3px solid;
+  border-color: var(--slate-hi) var(--slate-lo) var(--slate-lo) var(--slate-hi);
+  box-shadow: 0 0 0 2px var(--ink), 8px 10px 0 rgb(35 36 58 / 0.45);
+}
+.screen img {
+  display: block;
+  width: 640px;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+}
+@media (min-width: 1100px) {
+  .screen img { width: 960px; }
+}
+.screen figcaption { margin-top: 14px; font-size: 0.9rem; }
+
+/* Features as the message panel of the main menu: fields of slate, the
+   first line in gold a little apart, the text centred. */
+.message-panel {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 10px;
+  background: var(--slate-lo);
+  border: 2px solid var(--ink);
+}
+.message {
+  padding: 20px 24px 22px;
+  background: var(--slate);
+  border: 2px solid;
+  border-color: var(--slate-hi) var(--slate-lo) var(--slate-lo) var(--slate-hi);
+  text-align: center;
+}
+.message h3 { color: var(--gold); font-size: 1.1rem; margin-bottom: 0.6rem; }
+.message p { margin: 0 auto; max-width: 42ch; color: #ddd6c0; }
+
+/* Installing is a sequence, so its steps are numbered. */
+.install-columns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+.install-card {
+  padding: 22px 26px 8px;
+  background: var(--slate-lo);
+  border-left: 6px solid var(--crimson);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.install-card h3 { font-size: 1.25rem; color: var(--gold); }
+.install-card ol { padding-left: 1.3rem; margin: 0.6rem 0 1rem; }
+.install-card li { margin-bottom: 0.6rem; padding-left: 0.2rem; }
+.install-card li::marker { font-weight: bold; color: var(--gold); }
+.note { max-width: 70ch; margin-top: 20px; }
+
+.more p { max-width: 68ch; margin: 0; }
+
+footer {
+  margin-top: 96px;
+  padding: 24px 0 48px;
+  border-top: 2px solid rgb(35 36 58 / 0.5);
+  font-size: 0.85rem;
+  color: #e3dccb;
+}
+footer p { max-width: 80ch; margin: 0; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; gap: 20px; padding-top: 40px; text-align: left; }
+  .logo { width: 112px; height: 112px; }
+  .message-panel, .install-columns { grid-template-columns: 1fr; }
+  .button { flex: 1 1 100%; min-width: 0; }
+  .screen-frame { padding: 8px; }
+  main > * + * { margin-top: 56px; }
+}

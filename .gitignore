@@ -11,6 +11,9 @@ Thumbs.db
 # Generated WASM web root (mise run wasm:build)
 images/wasm/dist/
 
+# The website assembled by mise run site:build
+site/dist/
+
 # Go re-implementation
 remake/bin/
 # Output of tools/re/run.sh (mise run re:build): disassembly and decompilation

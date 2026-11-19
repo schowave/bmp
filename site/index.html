@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bundesliga Manager Professional für Mac und Windows</title>
+  <meta name="description" content="Der Fußballmanager von Software 2000, neu gebaut für Mac und Windows: mit den Regeln des Originals und den echten Spielzeiten von 1990/91 bis heute.">
+  <meta property="og:title" content="Bundesliga Manager Professional">
+  <meta property="og:description" content="Der Fußballmanager von Software 2000, neu gebaut für Mac und Windows.">
+  <meta property="og:image" content="https://schowave.github.io/bmp/icon.png">
+  <meta property="og:url" content="https://schowave.github.io/bmp/">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <img class="logo" src="icon.png" alt="" width="176" height="176">
+    <div class="hero-text">
+      <h1>Bundesliga Manager Professional</h1>
+      <p class="lead">Der Fußballmanager von Software 2000, neu gebaut für Mac und Windows. Mit den Regeln des Originals und den echten Spielzeiten von 1990/91 bis heute.</p>
+      <div class="downloads">
+        <a class="button" href="https://github.com/schowave/bmp/releases/latest/download/bmp-macos.dmg">
+          <span class="button-title">Für Mac laden</span>
+          <span class="button-meta">DMG, ab macOS 12</span>
+        </a>
+        <a class="button" href="https://github.com/schowave/bmp/releases/latest/download/bmp-windows-amd64.zip">
+          <span class="button-title">Für Windows laden</span>
+          <span class="button-meta">ZIP, ab Windows 10, 64 Bit</span>
+        </a>
+      </div>
+      <p class="version">Version @VERSION@, kostenlos. Ältere Versionen und Änderungen stehen auf der <a href="https://github.com/schowave/bmp/releases">Release-Seite</a>.</p>
+    </div>
+  </header>
+
+  <main>
+    <figure class="screen">
+      <div class="screen-frame">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="screens-still.png">
+          <img src="screens.gif" alt="Eine Saison mit dem 1.FC Kaiserslautern: Titelbild, Vereinswahl, Hauptmenü, Kader, Training, Stadion, Sponsoren, Transfermarkt, ein Ligaspiel, Zeitung, Tabelle und Statistik" width="640" height="480">
+        </picture>
+      </div>
+      <figcaption>Eine Saison mit dem 1.FC Kaiserslautern</figcaption>
+    </figure>
+
+    <section class="messages" aria-labelledby="features">
+      <h2 id="features">Was drin ist</h2>
+      <div class="message-panel">
+        <article class="message">
+          <h3>Die Regeln des Originals</h3>
+          <p>Aus dem Programmcode des Originals nachgebaut, bis zum Zufallsgenerator und seinen Fehlern. Spiele, Transfers und Finanzen laufen ab wie damals.</p>
+        </article>
+        <article class="message">
+          <h3>Die Bildschirme von damals</h3>
+          <p>Bilder, Schriften und Vereine stammen aus den Originaldateien. Jeder Bildschirm ist Pixel für Pixel mit dem laufenden Original verglichen.</p>
+        </article>
+        <article class="message">
+          <h3>Echte Spielzeiten</h3>
+          <p>Neben den Vereinen des Originals jede Saison von 1990/91 bis 2026/27, mit Kadern und Wappen, von der Bundesliga bis zur Regionalliga.</p>
+        </article>
+        <article class="message">
+          <h3>Bis zu vier Manager</h3>
+          <p>An einem Rechner gegeneinander, mit Live-Spieltagen und Torszenen, DFB-Pokal und Europapokal.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="install" aria-labelledby="install">
+      <h2 id="install">So startest du das Spiel</h2>
+      <div class="install-columns">
+        <div class="install-card">
+          <h3>Mac</h3>
+          <ol>
+            <li>Die DMG-Datei öffnen.</li>
+            <li>Das Spiel in den Ordner <em>Programme</em> ziehen.</li>
+            <li>Starten. Das Spiel ist von Apple geprüft und sucht einmal am Tag selbst nach einer neuen Version.</li>
+          </ol>
+        </div>
+        <div class="install-card">
+          <h3>Windows</h3>
+          <ol>
+            <li>Die ZIP-Datei entpacken.</li>
+            <li><code>bmp.exe</code> starten. Beim ersten Start warnt Windows: auf <em>Weitere Informationen</em> und dann <em>Trotzdem ausführen</em> klicken.</li>
+            <li>Bei einer neuen Version fragt das Spiel beim Start, ob es die Download-Seite öffnen soll.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="note">Die Spielstände liegen auf dem Mac unter <code>~/Library/Application Support/bmp</code>, unter Windows in <code>%AppData%\bmp</code>. Sie bleiben bei einem Update erhalten.</p>
+    </section>
+
+    <section class="more" aria-labelledby="more">
+      <h2 id="more">Lieber das Original?</h2>
+      <p>Das DOS-Spiel läuft auch im Browser, aus einem Docker-Container mit DOSBox, etwa auf einer Synology. Wie das geht, steht in der <a href="https://github.com/schowave/bmp/blob/main/images/README.md">Anleitung zu den Container-Images</a>. Der Quellcode des Nachbaus liegt auf <a href="https://github.com/schowave/bmp">GitHub</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p><em>Bundesliga Manager Professional</em> und die Originaldateien gehören Software 2000. Dies ist ein Fan-Projekt ohne Verbindung zu den Rechteinhabern. Die Seite lädt keine fremden Schriften und setzt keine Cookies.</p>
+  </footer>
+</body>
+</html>
