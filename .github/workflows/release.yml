@@ -6,7 +6,7 @@ name: Release
 # cancelled run therefore leaves no git tag behind and does not touch what Watchtower
 # pulls; at most it leaves a version tag on Docker Hub that the next run overwrites.
 # The Windows and Mac programs of the remake are built before that as well and attached
-# to the GitHub release by the publish job.
+# to the GitHub release by the publish job, with the appcast the Mac app updates from.
 
 on:
   workflow_dispatch:
@@ -119,18 +119,33 @@ jobs:
         cache-from: type=gha,scope=wasm
         cache-to: type=gha,mode=max,scope=wasm
 
-  # The Mac app needs the macOS toolchain (cgo, lipo, codesign, iconutil), so the
-  # Windows .exe is built here too; it cross-compiles on any system.
+  # The Mac app needs the macOS toolchain (lipo, codesign, iconutil, hdiutil),
+  # so the Windows .exe is built here too; it cross-compiles on any system.
+  # With the Apple secrets the DMG is signed with a Developer ID, notarized and
+  # stapled, and the app updates itself with Sparkle from the appcast attached
+  # to the release. Secrets: DEVELOPER_ID_CERT_P12 (base64 of the .p12),
+  # DEVELOPER_ID_CERT_PASSWORD, NOTARY_API_KEY (the .p8 file's text),
+  # NOTARY_API_KEY_ID, NOTARY_API_ISSUER, SPARKLE_PRIVATE_KEY; variable
+  # SPARKLE_PUBLIC_KEY. Without all of them the DMG is signed ad hoc, the app
+  # does not update itself and the release has no appcast.
   remake-dist:
     needs: [version, check]
     runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      DEVELOPER_ID_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+      DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+      NOTARY_API_KEY: ${{ secrets.NOTARY_API_KEY }}
+      NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+      NOTARY_API_ISSUER: ${{ secrets.NOTARY_API_ISSUER }}
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
     steps:
     - uses: actions/checkout@v7
 
     # The programs show VERSION (.exe resource, Info.plist), so it has to be the new
     # one although the commit that sets it only happens in the publish job.
     - name: Set VERSION
-      run: echo "${{ needs.version.outputs.version }}" > VERSION
+      run: echo "$VERSION" > VERSION
 
     - uses: actions/setup-go@v7
       with:
@@ -139,21 +154,90 @@ jobs:
 
     - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
+    - name: Decide whether to sign
+      id: gate
+      env:
+        SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+      run: |
+        for name in DEVELOPER_ID_CERT_P12 DEVELOPER_ID_CERT_PASSWORD NOTARY_API_KEY NOTARY_API_KEY_ID \
+                    NOTARY_API_ISSUER SPARKLE_PRIVATE_KEY SPARKLE_PUBLIC_KEY; do
+          if [ -z "$(printenv "$name")" ]; then
+            echo "::warning::$name is not set; the Mac app is signed ad hoc and does not update itself"
+            exit 0
+          fi
+        done
+        echo "sign=true" >> "$GITHUB_OUTPUT"
+
+    - name: Import the Developer ID certificate
+      id: keychain
+      if: steps.gate.outputs.sign == 'true'
+      run: |
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        password="$(uuidgen)"
+        printf '%s' "$DEVELOPER_ID_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+        security create-keychain -p "$password" "$keychain"
+        security set-keychain-settings -lut 3600 "$keychain"
+        security unlock-keychain -p "$password" "$keychain"
+        security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$DEVELOPER_ID_CERT_PASSWORD" -T /usr/bin/codesign
+        rm -f "$RUNNER_TEMP/cert.p12"
+        security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+        security list-keychains -d user -s "$keychain" login.keychain-db
+        identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -n 1)"
+        if [ -z "$identity" ]; then
+          echo "::error::No Developer ID Application identity in DEVELOPER_ID_CERT_P12"
+          exit 1
+        fi
+        echo "identity=$identity" >> "$GITHUB_OUTPUT"
+
     - name: Build Windows and Mac programs
+      env:
+        SIGN_IDENTITY: ${{ steps.keychain.outputs.identity || '-' }}
+        SPARKLE_PUBLIC_KEY: ${{ steps.gate.outputs.sign == 'true' && vars.SPARKLE_PUBLIC_KEY || '' }}
       run: mise run remake:dist
+
+    - name: Notarize and staple
+      if: steps.gate.outputs.sign == 'true'
+      run: |
+        dmg=remake/bin/dist/bmp-macos.dmg
+        key="$RUNNER_TEMP/notary.p8"
+        trap 'rm -f "$key"' EXIT
+        printf '%s\n' "$NOTARY_API_KEY" > "$key"
+        notary() { xcrun notarytool "$@" --key "$key" --key-id "$NOTARY_API_KEY_ID" --issuer "$NOTARY_API_ISSUER"; }
+        result="$(notary submit "$dmg" --wait --timeout 30m --output-format json)"
+        echo "$result"
+        if [ "$(echo "$result" | jq -r .status)" != Accepted ]; then
+          notary log "$(echo "$result" | jq -r .id)" || true
+          echo "::error::Notarization failed"
+          exit 1
+        fi
+        xcrun stapler staple "$dmg"
+        spctl --assess --type open --context context:primary-signature --verbose "$dmg"
 
     # Names without the version, so the links of the README to releases/latest/download stay valid.
     - name: Pack
       run: |
         mkdir release
         (cd remake/bin/dist && zip -q "../../../release/bmp-windows-amd64.zip" bmp.exe)
-        cp "remake/bin/dist/Bundesliga Manager Professional.zip" "release/bmp-macos.zip"
+        cp remake/bin/dist/bmp-macos.dmg release/
+
+    - name: Sign the update and write the appcast
+      if: steps.gate.outputs.sign == 'true'
+      run: |
+        sign_update="$(echo remake/bin/sparkle-*/bin/sign_update)"
+        signature="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$sign_update" --ed-key-file - release/bmp-macos.dmg)"
+        url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/bmp-macos.dmg"
+        remake/tools/appcast.sh "$VERSION" "$url" "$signature" > release/appcast.xml
+        cat release/appcast.xml
+
+    - name: Remove the signing keychain
+      if: always() && steps.keychain.outcome != 'skipped'
+      run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
     - name: Upload programs
       uses: actions/upload-artifact@v7
       with:
         name: remake-dist
-        path: release/*.zip
+        path: release/*
         if-no-files-found: error
 
   publish:
@@ -202,4 +286,4 @@ jobs:
       with:
         tag_name: v${{ env.VERSION }}
         generate_release_notes: true
-        files: release/*.zip
+        files: release/*

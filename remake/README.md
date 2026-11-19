@@ -50,19 +50,40 @@ before, for trying out a change. Or run it straight from the sources with `mise 
 `mise run remake:dist` builds into `bin/dist`:
 
 - `bmp.exe`, the game for 64-bit Windows, which cross-compiles on any system.
-- On macOS only: `Bundesliga Manager Professional.app`, one binary for Apple
-  Silicon and Intel, and the same app zipped for passing on.
+- On macOS only (`tools/dist-mac.sh`): `Bundesliga Manager Professional.app`,
+  one binary for Apple Silicon and Intel, and `bmp-macos.dmg` with the app and
+  a link to *Applications*.
 
 The game files are built in, so each is a single file; saves go to the user's
-config directory (`%AppData%\bmp`, `~/Library/Application Support/bmp`). The
-programs have no signature from a developer account: Windows SmartScreen warns
-on the first start, and on another Mac Gatekeeper blocks the app until you
-click *Open Anyway* in *System Settings* → *Privacy & Security* (macOS 15 and
-later) or run `xattr -dr com.apple.quarantine` on it. They carry the original
-files of Software 2000.
+config directory (`%AppData%\bmp`, `~/Library/Application Support/bmp`). They
+carry the original files of Software 2000.
 
-The release workflow runs the task on macOS and attaches the programs to the
-GitHub release as `bmp-windows-amd64.zip` and `bmp-macos.zip`.
+Two variables of the environment make the Mac app of a release:
+
+- `SIGN_IDENTITY`: the codesign identity, e.g. `Developer ID Application: Name
+  (TEAMID)`; everything is then signed with the hardened runtime and a
+  timestamp, as notarization requires. Default `-`: ad hoc, enough to try the
+  app; on another Mac Gatekeeper then blocks it until you click *Open Anyway*
+  in *System Settings* → *Privacy & Security* or run `xattr -dr
+  com.apple.quarantine` on it.
+- `SPARKLE_PUBLIC_KEY`: the EdDSA public key of the updates. With it the app
+  carries Sparkle.framework (fetched into `bin/sparkle-*` and checked against
+  its hash) and updates itself from `releases/latest/download/appcast.xml`.
+  The game loads Sparkle at run time with purego (`cmd/bmp/update_darwin.go`),
+  so builds without the framework (`go run`, `remake:build`) do not update.
+
+The Windows program has no signature; `remake:dist` links the version into it
+(`-X main.version`), and at each start it asks the GitHub API for the latest
+release (`internal/update`) and offers a newer one in a dialog: *Ja* opens the
+download page, *Nein* skips that version (file `update-skip` in the save
+directory), *Abbrechen* asks again next time. Development builds have no
+version and never ask. Decision in
+[ADR 0011](../docs/adr/0011-updates-with-sparkle-and-a-release-check.md).
+
+The release workflow runs the task on macOS, notarizes and staples the DMG,
+signs it for Sparkle (`sign_update`), writes the appcast (`tools/appcast.sh`)
+and attaches `bmp-windows-amd64.zip`, `bmp-macos.dmg` and `appcast.xml` to
+the GitHub release.
 
 The icon of both programs and of the game's window is `cmd/bmp/icon.png`: the
 letters of the title banner (PIC/4.VGA) in three lines on its turf, framed by

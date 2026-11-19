@@ -61,15 +61,16 @@ save API and the Synology setup.
 Download the latest [release](https://github.com/schowave/bmp/releases/latest), a single file, no installation:
 
 - [Windows (64-bit)](https://github.com/schowave/bmp/releases/latest/download/bmp-windows-amd64.zip)
-- [macOS (Apple Silicon and Intel)](https://github.com/schowave/bmp/releases/latest/download/bmp-macos.zip)
+- [macOS (Apple Silicon and Intel)](https://github.com/schowave/bmp/releases/latest/download/bmp-macos.dmg)
 
-The programs have no developer signature: Windows SmartScreen warns on the
-first start (*More info* → *Run anyway*). On a Mac, Gatekeeper blocks the app
-at the first start ("Apple could not verify …"): click *Done*, then open
-*System Settings* → *Privacy & Security* and click *Open Anyway* at the bottom
-(macOS 15 and later; right click → *Open* no longer works there). Or remove the
-quarantine flag in the Terminal:
-`xattr -dr com.apple.quarantine "Bundesliga Manager Professional.app"`.
+On a Mac, open the DMG and drag the app into *Applications*. The app is signed
+with a Developer ID and notarized by Apple, so it starts without a warning, and
+it updates itself (Sparkle): once a day it looks for a new release and offers
+to install it.
+
+The Windows program has no developer signature: SmartScreen warns on the
+first start (*More info* → *Run anyway*). At each start it looks for a new
+release and offers to open its download page (*Nein* skips that version).
 
 Or build it from the sources:
 
@@ -277,13 +278,18 @@ Releases are managed through GitHub Actions, and only there; there is no local p
 1. Go to **Actions** → **Release** → **Run workflow**, or run `mise run release [version]` (needs the `gh` CLI)
 2. Either enter a version number (e.g. `4.1.0`) or leave it empty to increment the patch version (e.g. `4.0.1` → `4.0.2`). The version must be above the latest tag and not taken yet.
 3. The workflow runs CI first, then builds both images for `linux/amd64` and pushes them under the version tag alone, and builds the Windows and Mac programs of the remake (`mise run remake:dist`)
-4. Only once both images are on Docker Hub and the programs are built does it commit `VERSION`, push the git tag, move `latest` and `wasm` to the new images, and attach `bmp-windows-amd64.zip` and `bmp-macos.zip` to the GitHub release
+4. Only once both images are on Docker Hub and the programs are built does it commit `VERSION`, push the git tag, move `latest` and `wasm` to the new images, and attach `bmp-windows-amd64.zip`, `bmp-macos.dmg` and the appcast `appcast.xml` (the Mac app's update feed) to the GitHub release
 5. Watchtower picks up the new image on connected hosts
 
 A run that fails or is cancelled before step 4 leaves no git tag behind and does not change what Watchtower pulls. Only one release runs at a time.
 
 > [!NOTE]
-> Requires the GitHub secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+> Requires the GitHub secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. The Mac
+> app is signed, notarized and updates itself only with the secrets
+> `DEVELOPER_ID_CERT_P12`, `DEVELOPER_ID_CERT_PASSWORD`, `NOTARY_API_KEY`,
+> `NOTARY_API_KEY_ID`, `NOTARY_API_ISSUER`, `SPARKLE_PRIVATE_KEY` and the
+> variable `SPARKLE_PUBLIC_KEY` (see `.github/workflows/release.yml`); without
+> them the DMG is signed ad hoc and the release has no appcast.
 
 ## Legal
 

@@ -107,6 +107,10 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	// Only a game for the player looks for updates, not the development runs.
+	if *shot == "" && *demo == "" && *script == "" && *control == "" && *load == "" {
+		startUpdates(*saves)
+	}
 	if err := ebiten.RunGame(app); err != nil {
 		fmt.Fprintln(os.Stderr, "bmp:", err)
 		os.Exit(1)
