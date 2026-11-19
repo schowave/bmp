@@ -39,6 +39,11 @@
 
 ## Download
 
+> The repository and the images are private since 2026-11-19, so these links
+> need a login; `mise run release:download` gets the DMG with `gh`. Why, and
+> what comes before going public again:
+> [ADR 0012](docs/adr/0012-private-until-the-original-is-not-distributed.md).
+
 | System | Download | |
 |---|---|---|
 | macOS 12 or later, Apple Silicon and Intel | [`bmp-macos.dmg`](https://github.com/schowave/bmp/releases/latest/download/bmp-macos.dmg) | Open the DMG and drag the app into *Applications*. Signed and notarized by Apple; updates itself. |
