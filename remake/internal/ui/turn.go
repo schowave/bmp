@@ -13,7 +13,7 @@ func NewTurnMenu(ss *Session) *MainMenu {
 	m.Messages = &MessagePanel{Messages: func() [][]string {
 		var out [][]string
 		for _, msg := range ss.S.Messages(ss.Mgr()) {
-			d := game.DateOf(ss.S.StartYear, msg.Day)
+			d := ss.S.MessageDate(msg)
 			date := itoa(d.Day) + ". " + game.MonthNames[d.Month] + " " + itoa(d.Year)
 			out = append(out, append([]string{date}, strings.Split(msg.Text, "\n")...))
 		}

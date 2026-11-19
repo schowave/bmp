@@ -11,7 +11,11 @@ import (
 // club, a player asking for a longer contract), 0 for the others; it goes
 // when the slot lets it go (endMessage).
 type Message struct {
-	Day    int
+	Day int
+	// Season is the start year of the season the message was written in,
+	// as the original writes the date into the text; 0 in a save from
+	// before it was kept, which then shows the current season.
+	Season int `json:",omitempty"`
 	Text   string
 	Person int `json:",omitempty"`
 	// Life are the turns left of a message with a time limit (F:0x1d34),
@@ -39,7 +43,7 @@ func (s *State) notify(mi int, text string) {
 		return
 	}
 	m := s.Managers[mi]
-	m.Inbox = append([]Message{{Day: s.Day, Text: text}}, m.Inbox...)
+	m.Inbox = append([]Message{{Day: s.Day, Season: s.StartYear, Text: text}}, m.Inbox...)
 	if len(m.Inbox) > MaxMessages {
 		m.Inbox = m.Inbox[:MaxMessages]
 	}
@@ -114,6 +118,15 @@ func (s *State) TakeInbox(mi int) []Message {
 	m.Inbox = nil
 	m.NewMessages = false
 	return msgs
+}
+
+// MessageDate returns the day message msg was written.
+func (s *State) MessageDate(msg Message) Date {
+	year := msg.Season
+	if year == 0 {
+		year = s.StartYear
+	}
+	return DateOf(year, msg.Day)
 }
 
 // Messages returns the message list of manager mi, the newest first.

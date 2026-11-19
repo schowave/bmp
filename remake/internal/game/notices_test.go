@@ -197,3 +197,17 @@ func TestTimedMessages(t *testing.T) {
 		t.Errorf("%d timed messages, want %d", n, timedSlots)
 	}
 }
+
+// A message keeps the date it was written: as the original writes the date
+// into the text (f_3091_0190), a new season does not move it.
+func TestMessageDateStaysAfterNewSeason(t *testing.T) {
+	s := noticeGame(t)
+	s.Day = 300
+	s.notify(0, "old")
+	want := s.Date()
+	s.StartYear++
+	s.Day = 10
+	if got := s.MessageDate(s.Messages(0)[0]); got != want {
+		t.Errorf("date %v after a new season, want %v", got, want)
+	}
+}
