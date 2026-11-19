@@ -59,7 +59,11 @@ type Notice struct {
 	Heading  string
 	Lines    []string
 	Small    []string
-	Day      int  // date of a card or popup
+	Day      int // date of a card or popup
+	// Season is the start year of the season of Day, for a popup, which
+	// shows the year (the original writes the date into the text); 0 in a
+	// save from before, which then shows the current season.
+	Season   int  `json:",omitempty"`
 	Birthday bool // card: closes after a minute, "Das war keine Minute !"
 	Cup      int  // trophy: 0 championship, 1..4 cup; draw: the Cup
 	Dialogs  []NoticeDialog
@@ -119,10 +123,19 @@ func (s *State) alert(mi int, b Backdrop, text string) {
 	s.AddNotice(Notice{Kind: NoticeAlert, Manager: mi, Backdrop: b, Lines: lines(text)})
 }
 
+// NoticeDate returns the day popup n was written.
+func (s *State) NoticeDate(n Notice) Date {
+	year := n.Season
+	if year == 0 {
+		year = s.StartYear
+	}
+	return DateOf(year, n.Day)
+}
+
 // popup queues a message of the panel that the original shows at once in
 // the panel and removes again (f_3091_0190(1, ...) / f_3091_05c4).
 func (s *State) popup(mi int, b Backdrop, text string) {
-	s.AddNotice(Notice{Kind: NoticePopup, Manager: mi, Backdrop: b, Lines: lines(text), Day: s.Day})
+	s.AddNotice(Notice{Kind: NoticePopup, Manager: mi, Backdrop: b, Lines: lines(text), Day: s.Day, Season: s.StartYear})
 }
 
 // seasonScreen starts the season report of manager mi.
@@ -158,7 +171,7 @@ func (s *State) seasonDone(mi int) {
 // after its click (the retirements of f_0cb5_0012), or on its own.
 func (s *State) seasonPopup(mi int, text string) {
 	if n := s.lastNotice(mi, NoticeSeasonEnd); n != nil {
-		n.Popups = append(n.Popups, Notice{Kind: NoticePopup, Manager: mi, Lines: lines(text), Day: s.Day})
+		n.Popups = append(n.Popups, Notice{Kind: NoticePopup, Manager: mi, Lines: lines(text), Day: s.Day, Season: s.StartYear})
 		return
 	}
 	s.popup(mi, BackdropDesk, text)

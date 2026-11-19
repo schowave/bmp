@@ -211,3 +211,19 @@ func TestMessageDateStaysAfterNewSeason(t *testing.T) {
 		t.Errorf("date %v after a new season, want %v", got, want)
 	}
 }
+
+// A popup keeps the date it was written, as the original writes it into the
+// text (f_3091_0190): one of the summer break, shown after the new season
+// began, shows the old year.
+func TestPopupDateStaysAfterNewSeason(t *testing.T) {
+	s := noticeGame(t)
+	s.Notices = nil
+	s.Day = 330
+	s.popup(0, BackdropDesk, "summer")
+	want := s.Date()
+	s.StartYear++
+	s.Day = 0
+	if got := s.NoticeDate(s.Notices[len(s.Notices)-1]); got != want {
+		t.Errorf("date %v after a new season, want %v", got, want)
+	}
+}

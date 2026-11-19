@@ -146,7 +146,7 @@ type noticePopup struct {
 }
 
 func newNoticePopup(ss *Session, n game.Notice, done func(*App)) *noticePopup {
-	d := game.DateOf(ss.S.StartYear, n.Day)
+	d := ss.S.NoticeDate(n)
 	msg := append([]string{itoa(d.Day) + ". " + game.MonthNames[d.Month] + " " + itoa(d.Year)}, n.Lines...)
 	p := &noticePopup{done: done}
 	p.panel = MessagePanel{Messages: func() [][]string { return [][]string{msg} }, pressed: -1}
