@@ -39,13 +39,13 @@ jobs:
     # Actions cache: the Ubuntu mirror is at times slow (minutes for 3 MB).
     # Raise version to fetch them again from the mirror.
     - name: Install GL and X11 headers
-      uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
+      uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
       with:
         packages: libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev xvfb
         version: 1
 
     # Installs the tools pinned in mise.toml (golangci-lint); Go comes from go.mod above.
-    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
     - name: Setup
       run: mise run setup
