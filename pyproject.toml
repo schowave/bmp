@@ -20,7 +20,7 @@ re = [
   "capstone==5.0.9",   # disasm16.py, fpdis.py
   "numpy==2.5.5",      # pixcmp/find.py
   "pillow==13.0.0",    # pixcmp, refgame/ctl.py
-  "vncdotool==1.4.2",  # refgame/ctl.py
+  "vncdotool==2.0.0",  # refgame/ctl.py
 ]
 transfermarkt = [
   "beautifulsoup4==4.15.0",
