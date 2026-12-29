@@ -42,13 +42,9 @@ jobs:
       uses: awalsh128/cache-apt-pkgs-action@e2386ded6683564b40299d8b8e2ecd74275cd899 # v2.1.0
       with:
         packages: libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev xvfb
-        version: 1
-
-    # Since v2.1.0 the action skips ldconfig when it thinks no restored library
-    # needs it; Mesa's EGL driver then cannot be loaded and glfw fails with
-    # "failed to get EGL display" in the screenshot step.
-    - name: Rebuild the shared library cache
-      run: sudo ldconfig
+        # 2: the cache v2.0 of the action wrote leaves Mesa's EGL unloadable
+        # under v2.1 ("failed to get EGL display" in the screenshot step).
+        version: 2
 
     # Installs the tools pinned in mise.toml (golangci-lint); Go comes from go.mod above.
     - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
