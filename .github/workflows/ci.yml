@@ -44,6 +44,12 @@ jobs:
         packages: libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev xvfb
         version: 1
 
+    # Since v2.1.0 the action skips ldconfig when it thinks no restored library
+    # needs it; Mesa's EGL driver then cannot be loaded and glfw fails with
+    # "failed to get EGL display" in the screenshot step.
+    - name: Rebuild the shared library cache
+      run: sudo ldconfig
+
     # Installs the tools pinned in mise.toml (golangci-lint); Go comes from go.mod above.
     - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
 
